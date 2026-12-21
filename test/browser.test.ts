@@ -1,6 +1,7 @@
 import type { MatchImageSnapshotOptions } from 'jest-image-snapshot'
 import type { Browser, ElementHandle, Page } from 'puppeteer'
 import type { PreviewServer } from 'vite'
+import type { domToPng } from '../src'
 import { readFile } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { glob } from 'glob'
@@ -9,6 +10,14 @@ import puppeteer from 'puppeteer'
 
 import { preview } from 'vite'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+declare global {
+  interface Window {
+    modernScreenshot: {
+      domToPng: typeof domToPng
+    }
+  }
+}
 
 const port = 3000
 const indexURL = `http://localhost:${port}/dist/index.js`
@@ -147,5 +156,40 @@ describe('dom to image in browser', async () => {
         // }
       }
     })
+  })
+
+  it('resolves an inline SVG use reference whose id starts with a digit', async () => {
+    await body.evaluate((el) => {
+      el.innerHTML = '<div id="numeric-id-root" '
+      + 'style="width:120px;height:80px;background:rgb(0,200,0)">'
+      + '<svg width="40" height="40" viewBox="0 0 40 40"><defs>'
+      + '<symbol id="414263545" viewBox="0 0 20 20">'
+      + '<rect width="20" height="20" fill="magenta"/>'
+      + '</symbol></defs><use href="#414263545" width="40" height="40"/></svg></div>'
+    })
+
+    const pixels = await page.evaluate(async () => {
+      const target = document.querySelector('#numeric-id-root')
+      if (!(target instanceof HTMLElement))
+        throw new Error('Numeric SVG fixture root is missing')
+      const dataUrl = await window.modernScreenshot.domToPng(target)
+      const image = new Image()
+      image.src = dataUrl
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.naturalWidth
+      canvas.height = image.naturalHeight
+      const context = canvas.getContext('2d')
+      if (!context)
+        throw new Error('Screenshot pixel context is unavailable')
+      context.drawImage(image, 0, 0)
+      return {
+        symbol: [...context.getImageData(20, 20, 1, 1).data],
+        background: [...context.getImageData(100, 60, 1, 1).data],
+      }
+    })
+
+    expect(pixels.symbol).toEqual([255, 0, 255, 255])
+    expect(pixels.background).toEqual([0, 200, 0, 255])
   })
 })

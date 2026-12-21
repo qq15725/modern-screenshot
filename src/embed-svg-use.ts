@@ -16,7 +16,7 @@ export function embedSvgUse<T extends SVGUseElement>(
   const [svgUrl, id] = href.split('#')
 
   if (id) {
-    const query = `#${id}`
+    const query = `#${CSS.escape(id)}`
     const definition = context.shadowRoots.reduce(
       (res, root) => {
         return res ?? root.querySelector(`svg ${query}`)
