@@ -1,7 +1,7 @@
 import type { Context } from './context'
 import { hasCssUrl, replaceCssUrlToDataUrl, URL_RE } from './css-url'
 import { contextFetch } from './fetch'
-import { isCssFontFaceRule, isCSSImportRule, isLayerBlockRule, resolveUrl, splitFontFamily } from './utils'
+import { isCssFontFaceRule, isCSSImportRule, isDataUrl, isLayerBlockRule, resolveUrl, splitFontFamily } from './utils'
 
 export async function embedWebFont<T extends Element>(
   clone: T,
@@ -64,7 +64,10 @@ export async function embedWebFont<T extends Element>(
             }
             const replacedCssText = cssText.replace(
               URL_RE,
-              (raw, quotation, url) => raw.replace(url, resolveUrl(url, baseUrl)),
+              (raw, doubleQuoted, singleQuoted, unquoted) => {
+                const url = doubleQuoted ?? singleQuoted ?? unquoted
+                return url && !isDataUrl(url) ? raw.replace(url, resolveUrl(url, baseUrl)) : raw
+              },
             )
             for (const rule of parseCss(replacedCssText)) {
               try {
