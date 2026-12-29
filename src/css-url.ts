@@ -32,17 +32,18 @@ export async function replaceCssUrlToDataUrl(
 }
 
 export function hasCssUrl(cssText: string): boolean {
-  // eslint-disable-next-line
-  return /url\((['"]?)([^'"]+?)\1\)/.test(cssText)
+  return /url\(\s*(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^'"()\s]+)\s*\)/.test(cssText)
 }
 
-export const URL_RE = /url\((['"]?)([^'"]+?)\1\)/g
+export const URL_RE = /url\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^'"()\s]+))\s*\)/g
 
-function parseCssUrls(cssText: string, baseUrl: string | null): [string, string][] {
+export function parseCssUrls(cssText: string, baseUrl: string | null): [string, string][] {
   const result: [string, string][] = []
 
-  cssText.replace(URL_RE, (raw, quotation, url) => {
-    result.push([url, resolveUrl(url, baseUrl)])
+  cssText.replace(URL_RE, (raw, doubleQuoted, singleQuoted, unquoted) => {
+    const url = doubleQuoted ?? singleQuoted ?? unquoted
+    if (url)
+      result.push([url, resolveUrl(url, baseUrl)])
     return raw
   })
 
@@ -52,5 +53,5 @@ function parseCssUrls(cssText: string, baseUrl: string | null): [string, string]
 function toRE(url: string): RegExp {
   // eslint-disable-next-line
   const escaped = url.replace(/([.*+?^${}()|\[\]\/\\])/g, '\\$1')
-  return new RegExp(`(url\\(['"]?)(${escaped})(['"]?\\))`, 'g')
+  return new RegExp(`(url\\(\\s*['"]?)(${escaped})(['"]?\\s*\\))`, 'g')
 }
