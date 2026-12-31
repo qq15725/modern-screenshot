@@ -25,14 +25,14 @@ export function copyCssStyles<T extends HTMLElement | SVGElement>(
   style.delete('content') // Safari shows pseudoelements if content is set
   if (isRoot) {
     style.delete('position') // blank image output if position is absolute or fixed
-    style.delete('margin-top')
-    style.delete('margin-right')
-    style.delete('margin-bottom')
-    style.delete('margin-left')
-    style.delete('margin-block-start')
-    style.delete('margin-block-end')
-    style.delete('margin-inline-start')
-    style.delete('margin-inline-end')
+    style.set('margin-top', ['0', ''])
+    style.set('margin-right', ['0', ''])
+    style.set('margin-bottom', ['0', ''])
+    style.set('margin-left', ['0', ''])
+    style.set('margin-block-start', ['0', ''])
+    style.set('margin-block-end', ['0', ''])
+    style.set('margin-inline-start', ['0', ''])
+    style.set('margin-inline-end', ['0', ''])
     style.set('box-sizing', ['border-box', ''])
   }
   // fix background-clip: text
